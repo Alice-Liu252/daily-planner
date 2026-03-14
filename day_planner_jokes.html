@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Day Planner & Jokes</title>
+  <title>Day Planner &amp; Jokes</title>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -45,6 +45,32 @@
       font-size: 14px;
       color: #888;
       margin-top: 4px;
+    }
+
+    .lang-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+
+    .lang-btn {
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 0.5px solid #ddd;
+      background: #fff;
+      cursor: pointer;
+      color: #888;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+
+    .lang-btn.active {
+      background: #1a1a1a;
+      color: #fff;
+      border-color: transparent;
     }
 
     .tabs {
@@ -332,13 +358,18 @@
 <div id="app">
   <div class="hero">
     <span class="hero-icon">🗓️</span>
-    <h1>Day Planner &amp; Jokes</h1>
-    <p>Organize your day. Laugh a little.</p>
+    <h1 id="ui-title">Day Planner &amp; Jokes</h1>
+    <p id="ui-subtitle">Organize your day. Laugh a little.</p>
+    <div class="lang-row">
+      <button class="lang-btn active" onclick="setLang('en', this)">EN</button>
+      <button class="lang-btn" onclick="setLang('zh', this)">中文</button>
+      <button class="lang-btn" onclick="setLang('fil', this)">Filipino</button>
+    </div>
   </div>
 
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('schedule', this)">📅 Schedule</button>
-    <button class="tab-btn" onclick="switchTab('jokes', this)">😄 Jokes</button>
+    <button class="tab-btn active" id="tab-btn-schedule" onclick="switchTab('schedule', this)">📅 Schedule</button>
+    <button class="tab-btn" id="tab-btn-jokes" onclick="switchTab('jokes', this)">😄 Jokes</button>
   </div>
 
   <!-- SCHEDULE TAB -->
@@ -352,7 +383,7 @@
         <option value="personal">Personal</option>
         <option value="other">Other</option>
       </select>
-      <button class="add-btn" onclick="addTask()">+ Add</button>
+      <button class="add-btn" id="add-btn" onclick="addTask()">+ Add</button>
     </div>
 
     <div class="progress-bar-wrap">
@@ -373,7 +404,7 @@
     </div>
 
     <div class="joke-controls">
-      <button class="joke-btn primary" onclick="newJoke()">New joke</button>
+      <button class="joke-btn primary" id="new-joke-btn" onclick="newJoke()">New joke</button>
       <button class="joke-btn" id="reveal-btn" onclick="revealPunchline()" style="display:none">Reveal punchline</button>
     </div>
 
@@ -382,156 +413,257 @@
 </div>
 
 <script>
-  const jokes = {
-    "Dad jokes": [
-      { s: "Why don't scientists trust atoms?", p: "Because they make up everything!" },
-      { s: "What do you call cheese that isn't yours?", p: "Nacho cheese!" },
-      { s: "Why did the scarecrow win an award?", p: "Because he was outstanding in his field!" },
-      { s: "How do you organize a space party?", p: "You planet!" },
-      { s: "Why can't your nose be 12 inches long?", p: "Because then it would be a foot!" },
-      { s: "What do you call a fake noodle?", p: "An impasta!" },
-      { s: "Why did the bicycle fall over?", p: "Because it was two-tired!" },
-      { s: "Did you hear about the claustrophobic astronaut?", p: "He just needed a little space." },
-    ],
-    "Tech": [
-      { s: "Why do programmers prefer dark mode?", p: "Because light attracts bugs!" },
-      { s: "How many programmers does it take to change a lightbulb?", p: "None — that's a hardware problem." },
-      { s: "Why did the developer go broke?", p: "Because they used up all their cache!" },
-      { s: "What's a computer's favorite snack?", p: "Microchips!" },
-      { s: "Why was the JavaScript developer sad?", p: "Because they didn't Node how to Express themselves." },
-      { s: "What do you call 8 hobbits?", p: "A hobbyte!" },
-    ],
-    "Puns": [
-      { s: "I'm reading a book about anti-gravity.", p: "It's impossible to put down!" },
-      { s: "I used to hate facial hair...", p: "...but then it grew on me." },
-      { s: "I tried to write a joke about paper...", p: "...but it was tearable." },
-      { s: "Why are elevator jokes so good?", p: "They work on so many levels!" },
-      { s: "I told my doctor I broke my arm in two places.", p: "He told me to stop going to those places." },
-    ],
-    "Work life": [
-      { s: "My boss told me to have a good day...", p: "...so I went home." },
-      { s: "I asked my boss if I could leave early. He said 'Yes, if you make up the time.'", p: "I said, 'Sure — it's 35 past 96!'" },
-      { s: "Why did the PowerPoint presentation cross the road?", p: "To get to the other slide." },
-      { s: "Teamwork is important; it helps you put the blame on someone else.", p: "— anonymous office wisdom" },
-    ],
+  // =====================
+  // TRANSLATIONS
+  // =====================
+  const T = {
+    en: {
+      title: "Day Planner & Jokes",
+      subtitle: "Organize your day. Laugh a little.",
+      tabSchedule: "📅 Schedule",
+      tabJokes: "😄 Jokes",
+      addPlaceholder: "Add a task...",
+      addBtn: "+ Add",
+      progressFn: (done, total) => `${done} of ${total} tasks done`,
+      emptyState: "No tasks yet. Add your first one above!",
+      newJoke: "New joke",
+      revealBtn: "Reveal punchline",
+      initialJoke: 'Pick a category and press "New Joke" to start laughing!',
+      cats: { work: "Work", health: "Health", personal: "Personal", other: "Other" },
+      jokeCategories: ["Dad jokes", "Tech", "Puns", "Work life"],
+    },
+    zh: {
+      title: "每日計劃 & 笑話",
+      subtitle: "整理你的一天。笑一笑。",
+      tabSchedule: "📅 行程",
+      tabJokes: "😄 笑話",
+      addPlaceholder: "新增任務...",
+      addBtn: "+ 新增",
+      progressFn: (done, total) => `已完成 ${done} / ${total} 個任務`,
+      emptyState: "還沒有任務，快在上方新增第一個吧！",
+      newJoke: "新笑話",
+      revealBtn: "揭曉答案",
+      initialJoke: "選擇一個分類，按「新笑話」開始笑！",
+      cats: { work: "工作", health: "健康", personal: "個人", other: "其他" },
+      jokeCategories: ["冷笑話", "科技梗", "雙關語", "職場梗"],
+    },
+    fil: {
+      title: "Day Planner & Biro",
+      subtitle: "Ayusin ang iyong araw. Tumawa nang kaunti.",
+      tabSchedule: "📅 Iskedyul",
+      tabJokes: "😄 Biro",
+      addPlaceholder: "Magdagdag ng gawain...",
+      addBtn: "+ Idagdag",
+      progressFn: (done, total) => `${done} sa ${total} na gawain ang tapos na`,
+      emptyState: "Wala pang gawain. Idagdag ang una mo sa itaas!",
+      newJoke: "Bagong biro",
+      revealBtn: "Ipakita ang sagot",
+      initialJoke: "Pumili ng kategorya at pindutin ang 'Bagong Biro' para magtawanan!",
+      cats: { work: "Trabaho", health: "Kalusugan", personal: "Personal", other: "Iba pa" },
+      jokeCategories: ["Corny Jokes", "Tech", "Puns", "Work Life"],
+    },
   };
 
-  const categories = Object.keys(jokes);
-  let activeCat = categories[0];
-  let currentJoke = null;
-  let tasks = [];
+  // =====================
+  // JOKES DATA
+  // =====================
+  const jokesData = {
+    en: {
+      "Dad jokes": [
+        { s: "Why don't scientists trust atoms?", p: "Because they make up everything!" },
+        { s: "What do you call cheese that isn't yours?", p: "Nacho cheese!" },
+        { s: "Why did the scarecrow win an award?", p: "Because he was outstanding in his field!" },
+        { s: "How do you organize a space party?", p: "You planet!" },
+        { s: "Why can't your nose be 12 inches long?", p: "Because then it would be a foot!" },
+        { s: "What do you call a fake noodle?", p: "An impasta!" },
+        { s: "Why did the bicycle fall over?", p: "Because it was two-tired!" },
+        { s: "Did you hear about the claustrophobic astronaut?", p: "He just needed a little space." },
+      ],
+      "Tech": [
+        { s: "Why do programmers prefer dark mode?", p: "Because light attracts bugs!" },
+        { s: "How many programmers does it take to change a lightbulb?", p: "None — that's a hardware problem." },
+        { s: "Why did the developer go broke?", p: "Because they used up all their cache!" },
+        { s: "What's a computer's favorite snack?", p: "Microchips!" },
+        { s: "Why was the JavaScript developer sad?", p: "Because they didn't Node how to Express themselves." },
+        { s: "What do you call 8 hobbits?", p: "A hobbyte!" },
+      ],
+      "Puns": [
+        { s: "I'm reading a book about anti-gravity.", p: "It's impossible to put down!" },
+        { s: "I used to hate facial hair...", p: "...but then it grew on me." },
+        { s: "I tried to write a joke about paper...", p: "...but it was tearable." },
+        { s: "Why are elevator jokes so good?", p: "They work on so many levels!" },
+        { s: "I told my doctor I broke my arm in two places.", p: "He told me to stop going to those places." },
+      ],
+      "Work life": [
+        { s: "My boss told me to have a good day...", p: "...so I went home." },
+        { s: "I asked my boss if I could leave early. He said 'Yes, if you make up the time.'", p: "I said, 'Sure — it's 35 past 96!'" },
+        { s: "Why did the PowerPoint presentation cross the road?", p: "To get to the other slide." },
+        { s: "Teamwork is important; it helps you put the blame on someone else.", p: "— anonymous office wisdom" },
+      ],
+    },
+    zh: {
+      "冷笑話": [
+        { s: "廚師的車壞了怎麼辦？", p: "去「炒」車！（炒 = 炒菜的炒，也是拋甩的意思）" },
+        { s: "拳擊手每天早上吃什麼？", p: "打蛋！（打 = 拳打，也可以打雞蛋）" },
+        { s: "南瓜最厲害的技能是什麼？", p: "瓜分天下！" },
+        { s: "為什麼書最有禮貌？", p: "因為見到人就「翻頁」（像鞠躬彎腰）！" },
+        { s: "游泳選手最節省什麼？", p: "什麼都不「花」——划水的划！" },
+        { s: "為什麼腳踏車站不起來？", p: "因為它「兩輪都累了」（two-tired）！" },
+        { s: "海帶為什麼每次比賽都贏？", p: "因為牠特別「長」（擅長）！" },
+        { s: "日曆最怕什麼？", p: "最怕「日子」一天天過去！" },
+      ],
+      "科技梗": [
+        { s: "程式設計師為什麼喜歡黑暗工作？", p: "因為光線會吸引 bugs！" },
+        { s: "前端工程師最大的噩夢是什麼？", p: "CSS 突然跑版——而且原因永遠找不到！" },
+        { s: "為什麼程式設計師不喜歡出門？", p: "因為在家就能用 localhost！" },
+        { s: "以一個了小手每不知习一了小多麼？", p: "JavaScript 不通夫如多！" },
+        { s: "一小流為什麼是夘医？", p: "因為是普思為行特！hobbyte" },
+      ],
+      "曝分议": [
+        { s: "戔効一本醄「复断一本醄」不作都口？", p: "因「提段」我利出三個！因外襽不是了「丘上出」！" },
+        { s: "戔効一地要一突即移持列伺算法的播映", p: "——此枉即移持列伺-実要特标emoji" },
+        { s: "来无见居的行特是什麼？", p: "因解注手一切教。只后存后会回为一切教" },
+        { s: "家就从一个任者昮路入的格式？", p: "因可什没介被似发用大居！" },
+      ],
+      "通田梗": [
+        { s: "戔的个算试对我要试大试的试...", p: "...我訢过守会过守会." },
+        { s: "戔試个个个双框的SSYI...", p: "...的嗟西時時乏否解否君被！" },
+        { s: "戔他标关的作案已作关。", p: "一告一告景的其 ��红！" },
+        { s: "合作家最刷列窗工或準", p: "——并方聛美想颜" },
+      ],
+      "浏比語": [
+        { s: "戔展的引期...", p: "...以一分是金要宝应的分理！" },
+        { s: "戔器家就儨享原中加", p: "...迓音轑合刹失扑！" },
+        { s: "为什麼？为宽吧", p: "流為什麼「网的囶」比指！" },
+        { s: "和ᤶ学翻被对支户例？", p: "两任就会储倏发动信息一什什" },
+      ],
+    },
+    fil: {
+      "Corny Jokes": [
+        { s: "Anong isda ang hindi marunong lumangoy?", p: "Laki na sia!" },
+        { s: "Bakit malaim ang manga?", p: "Kasi mapait sia!" },
+        { s: "Anong halok ang palaging nahuhulog ang salop?", p: "Gabiok!ha! (piranha)" },
+        { s: "Bakit hindi makatulog ang math book?", p: "Kasi marami siyang problema!" },
+        { s: "Anong sabi ng keso sa salamin?", p: "CHEESE!" },
+        { s: "Anong tawag sa tamad na elevator?", p: "Lift — kasi ayaw mag-stairs!" },
+        { s: "Bakit hindi kumakain ng almusal ang kalabaw?", p: "Kasi pagod na siya sa trabaho kahapon!" },
+      ],
+      "Tech": [
+        { s: "Bakit gusto ng programmer ang dark mode?", p: "Kasi ang liwanag ay nakakaakit ng mga�Y��H�K��Έ�[�ۙ��X�H����\]\��H��ܘ[[Y\��\Y��Y��[X[Oȋ���\��܈[�[�H��W��K��Έ��Z�][�HXZ�\Y�X�ۘ�[��]H[����ܘ[[Y\�ȋ���\�HX\�[Z[���[�X���H]Z��^XHH�K��Έ�[��[��X�ܚ]ۙ��[�H����ܘ[[Y\�ȋ����X�HۙH[ܙH[YW�8�%�\�HY�H�^X[���Y�\�K\�]�HH�K��Έ��Z�][Y�H�H[���Y�XK]\]H[����\]\�ȋ���\�H[�H�^XHX\�[�ۙ�XY�Y�[�HY�H[��H�K�K��[�Ȏ��Έ��Z�]�Z^XZ�[��[����X[���Oȋ���\�H��Z[���[���[�X[��Z[�[XZ[H�K��Έ��Z�]XX�[\�X]]�[��Y�HX���ȋ���\�H[Y�H�[[����[�[Z[�Y�H�K��Έ�[��[���X�H���[�[H�H[��[�ȋ���]�Y�[�Z�ۙ�KX���ٙ�W��K��Έ��Z�][�H�Y�Y�[][���[YOȋ���\�HY�H]ۙ����ZY��H�K��Έ�[�ۙ�]�Y��H\�H�HX^HX]X\��HTOȋ���\�[���\�H
+[����H�K�K���ܚ�Y�H���Έ��[�X�H�����Έ�[���]�YHH��W�����^XH�[X[�[XX�\��HZ�����\�[�K��K��Έ�[��YY][��]�^H\�H�H��X�]�]K�����H�^XH\�HX[[X[��[���[��[��XY�K]\H��Z[�]\ˈ�K��Έ�[�ۙΈX[��X[[[X[��[��\��ܚ�[���Oȋ��Z�]�[��[�H][H�H�\�[�H8�%\��X�H[��Z[[���Z�[]�K��K��Έ�[��������^H�Y��X�N��H�܈\�[�^\��[�������^XH[Y�HZ�ۙ�[X[X�\��[��XXY�K��K�K�K�N���OOOOOOOOOOOOOOOOOOOOB����UB���OOOOOOOOOOOOOOOOOOOOB�]�\��[�[��H	�[��]X�]�P�]H�[�����P�]Y�ܚY\��N]�\��[����HH�[]\���H�N���OOOOOOOOOOOOOOOOOOOOB���S��PQ�H��U�S���OOOOOOOOOOOOOOOOOOOOB��[��[ۈ�][��[����H�\��[�[��H[����[Y[��]Y\�T�[X�ܐ[
+	˛[��X���K��ܑXX�
+�O����\��\���[[ݙJ	�X�]�I�JN����\��\��Y
+	�X�]�I�N��ۜ�H�[��N��[Y[���][[Y[��RY
+	�ZK]]I�K�^�۝[�H�]N��[Y[���][[Y[��RY
+	�ZK\�X�]I�K�^�۝[�H��X�]N��[Y[��]HH�]N��[Y[���][[Y[��RY
+	�X�X��\��Y[I�K�^�۝[�H�X���Y[N��[Y[���][[Y[��RY
+	�X�X��Z���\��K�^�۝[�H�X����\���[Y[���][[Y[��RY
+	�\��[�[YI�K�X�Z�\�H�YX�Z�\���[Y[���][[Y[��RY
+	�YX���K�^�۝[�H�Y����[Y[���][[Y[��RY
+	ۙ]�Z���KX���K�^�۝[�H��]қ��N��[Y[���][[Y[��RY
+	ܙ]�X[X���K�^�۝[�H��]�X[�����\]H�]Y�ܞH�[X��[ۜ�ۜ��[H��[Y[���][[Y[��RY
+	�\��X�]	�N�[��[ۜ��K�^H��]˝�ܚ��[��[ۜ��WK�^H��]˚X[�[��[ۜ�̗K�^H��]˜\��ۘ[�[��[ۜ���K�^H��]˛�\�����\�]���H\�^B���[Y[���][[Y[��RY
+	ڛ��K\�]\	�K�^�۝[�H�[�]X[���N�ۜ�[��H��[Y[���][[Y[��RY
+	ڛ��K\[��[�I�N[���^�۝[�H	��[����\��\���[[ݙJ	�����N��[Y[���][[Y[��RY
+	ܙ]�X[X���K��[K�\�^HH	ۛۙI���[Y[���][[Y[��RY
+	��\���K�[��\�SH	���\��[����HH�[����\�]��\���]Y�ܞHو�]�[��XY�B�X�]�P�]H����P�]Y�ܚY\��N�Z[�]Y�ܚY\�
+N�[�\�\���
+NB����OOOOOOOOOOOOOOOOOOOOB���P���U�S���OOOOOOOOOOOOOOOOOOOOB��[��[ۈ��]�X�X���H��[Y[��]Y\�T�[X�ܐ[
+	˜�X�[ۉ�K��ܑXX�
+�O�˘�\��\���[[ݙJ	ݚ\�X�I�JN��[Y[��]Y\�T�[X�ܐ[
+	˝X�X���K��ܑXX�
+�O����\��\���[[ݙJ	�X�]�I�JN��[Y[���][[Y[��RY
+	�X�I�
+�X�K��\��\��Y
+	ݚ\�X�I�N����\��\��Y
+	�X�]�I�NB����OOOOOOOOOOOOOOOOOOOOB�����QSB���OOOOOOOOOOOOOOOOOOOOB��[��[ۈY\��
+H�ۜ��[YHH��[Y[���][[Y[��RY
+	�\��[�[YI�K��[YK��[J
+N�ۜ�[YHH��[Y[���][[Y[��RY
+	�\��][YI�K��[YN�ۜ��]H��[Y[���][[Y[��RY
+	�\��X�]	�K��[YNY�
+[�[YJH�]\��\��˜\�
+�Y�]K����
+K�[YK[YK�]ۙN��[�HJN\��˜�ܝ
 
-  function switchTab(tab, btn) {
-    document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('tab-' + tab).classList.add('visible');
-    btn.classList.add('active');
-  }
+K�HO�K�[YK���[P��\\�J��[YJJN��[Y[���][[Y[��RY
+	�\��[�[YI�K��[YHH	���[�\�\���
+NB���[��[ۈ���U\��Y
+H�ۜ�H\��˙�[�
+O��YOOHY
+NY�
+
+H�ۙHH]�ۙN�[�\�\���
+NB���[��[ۈ[]U\��Y
+H\���H\��˙�[\�O��YOOHY
+N�[�\�\���
+NB���[��[ۈ�ܛX][YJ
+HY�
+]
+H�]\��	���ۜ��WHH��]
+	Ή�N�ۜ��H\��R[�
+
+N�]\��
+��L���HL���L�H
+�	Ή�
+�H
+�	�	�
+�
+��HL��	�I��	�SI�NB���[��[ۈ�[�\�\���
+H�ۜ�\�H��[Y[���][[Y[��RY
+	�\��[\�	�N�ۜ�ۙHH\��˙�[\�O��ۙJK�[���ۜ��[H\��˛[���ۜ��H�[�X]���[�
 
-  function addTask() {
-    const name = document.getElementById('task-name').value.trim();
-    const time = document.getElementById('task-time').value;
-    const cat  = document.getElementById('task-cat').value;
-    if (!name) return;
-    tasks.push({ id: Date.now(), name, time, cat, done: false });
-    tasks.sort((a, b) => a.time.localeCompare(b.time));
-    document.getElementById('task-name').value = '';
-    renderTasks();
-  }
-
-  function toggleTask(id) {
-    const t = tasks.find(t => t.id === id);
-    if (t) t.done = !t.done;
-    renderTasks();
-  }
-
-  function deleteTask(id) {
-    tasks = tasks.filter(t => t.id !== id);
-    renderTasks();
-  }
-
-  function formatTime(t) {
-    if (!t) return '';
-    const [h, m] = t.split(':');
-    const hr = parseInt(h);
-    return (hr > 12 ? hr - 12 : hr || 12) + ':' + m + ' ' + (hr >= 12 ? 'PM' : 'AM');
-  }
-
-  function renderTasks() {
-    const list  = document.getElementById('task-list');
-    const done  = tasks.filter(t => t.done).length;
-    const total = tasks.length;
-    const pct   = total ? Math.round((done / total) * 100) : 0;
-    document.getElementById('prog-fill').style.width = pct + '%';
-    document.getElementById('prog-label').textContent = done + ' of ' + total + ' tasks done';
-
-    if (!tasks.length) {
-      list.innerHTML = '<div class="empty-state">No tasks yet. Add your first one above!</div>';
-      return;
-    }
-
-    list.innerHTML = tasks.map(t => `
-      <div class="task-card ${t.done ? 'done' : ''}">
-        <div class="task-check" onclick="toggleTask(${t.id})">${t.done ? '✓' : ''}</div>
-        <div class="task-info">
-          <div class="task-name">${escHtml(t.name)}</div>
-          <div class="task-meta">${formatTime(t.time)}</div>
-        </div>
-        <span class="task-tag tag-${t.cat}">${t.cat}</span>
-        <button class="del-btn" onclick="deleteTask(${t.id})">×</button>
-      </div>
-    `).join('');
-  }
-
-  function escHtml(s) {
-    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  }
-
-  function buildCategories() {
-    document.getElementById('cat-row').innerHTML = categories.map(c => `
-      <button class="cat-pill ${c === activeCat ? 'active' : ''}" onclick="selectCat('${c}', this)">${c}</button>
-    `).join('');
-  }
-
-  function selectCat(cat, btn) {
-    activeCat = cat;
-    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-  }
-
-  function newJoke() {
-    const pool = jokes[activeCat];
-    currentJoke = pool[Math.floor(Math.random() * pool.length)];
-    document.getElementById('joke-setup').textContent = currentJoke.s;
-    const punch = document.getElementById('joke-punchline');
-    punch.textContent = '';
-    punch.classList.remove('show');
-    document.getElementById('reveal-btn').style.display = 'inline-block';
-    document.getElementById('stars').innerHTML = buildStars();
-  }
-
-  function revealPunchline() {
-    if (!currentJoke) return;
-    const punch = document.getElementById('joke-punchline');
-    punch.textContent = currentJoke.p;
-    punch.classList.add('show');
-    document.getElementById('reveal-btn').style.display = 'none';
-  }
-
-  function buildStars() {
-    return [1,2,3,4,5].map(i =>
-      `<span class="star" data-val="${i}" onclick="rateStar(${i})">★</span>`
-    ).join('');
-  }
-
-  function rateStar(val) {
-    document.querySelectorAll('.star').forEach(s => {
-      s.classList.toggle('lit', parseInt(s.dataset.val) <= val);
-    });
-  }
-
-  buildCategories();
-  renderTasks();
-</script>
-</body>
-</html>
+ۙH��[
+H
+�L
+H���[Y[���][[Y[��RY
+	����Y�[	�K��[K��YH�
+�	�I���[Y[���][[Y[��RY
+	����[X�[	�K�^�۝[�H��\��[�[��K���ܙ\�ћ�ۙK�[
+N�Y�
+]\��˛[��
+H\��[��\�SH]��\��H�[\K\�]H�����\��[�[��K�[\T�]_O�]���]\��B��\��[��\�SH\��˛X\
+O��]��\��H�\��X�\�	��ۙH�	�ۙI��	��H���]��\��H�\��X�X�Ȉۘ�X��H����U\��	��YJH����ۙH�	��$���	��O�]���]��\��H�\��Z[��ȏ��]��\��H�\��[�[YH���\��[
+��[YJ_O�]���]��\��H�\��[Y]H��ٛܛX][YJ�[YJ_O�]����]����[��\��H�\��]Y�Y�I���]H�����\��[�[��K��]����]_O��[����]ۈ�\��H�[X���ۘ�X��H�[]U\��	��YJH����؝]ۏ���]���
+K���[�	��NB���[��[ۈ\��[
+�H�]\��˜�\X�Jɋ��	ɘ[\��K��\X�J���	ɛ��K��\X�Jϋ��	ə���NB����OOOOOOOOOOOOOOOOOOOOB������T��OOOOOOOOOOOOOOOOOOOOB��[��[ۈ�Z[�]Y�ܚY\�
+H�ۜ��]�H��\��[�[��K����P�]Y�ܚY\���[Y[���][[Y[��RY
+	��]\����K�[��\�SH�]˛X\
+�O���]ۈ�\��H��]\[	��OOHX�]�P�]�	�X�]�I��	��H�ۘ�X��H��[X��]
+	��\��[
+�_I�\�H���\��[
+�_O؝]ۏ��
+K���[�	��NB���[��[ۈ�[X��]
+�]��HX�]�P�]H�]��[Y[��]Y\�T�[X�ܐ[
+	˘�]\[	�K��ܑXX�
+O���\��\���[[ݙJ	�X�]�I�JN����\��\��Y
+	�X�]�I�NB���[��[ۈ�]қ��J
+H�ۜ���H���\�]V��\��[�[��V�X�]�P�]NY�
+\��
+H�]\���\��[����HH���X]���܊X]��[��J
+H
+����[��
+WN��[Y[���][[Y[��RY
+	ڛ��K\�]\	�K�^�۝[�H�\��[����K���ۜ�[��H��[Y[���][[Y[��RY
+	ڛ��K\[��[�I�N[���^�۝[�H	��[����\��\���[[ݙJ	�����N��[Y[���][[Y[��RY
+	ܙ]�X[X���K��[K�\�^HH	�[�[�KX�������[Y[���][[Y[��RY
+	��\���K�[��\�SH�Z[�\��
+NB���[��[ۈ�]�X[[��[�J
+HY�
+X�\��[����JH�]\���ۜ�[��H��[Y[���][[Y[��RY
+	ڛ��K\[��[�I�N[���^�۝[�H�\��[����K�[����\��\��Y
+	�����N��[Y[���][[Y[��RY
+	ܙ]�X[X���K��[K�\�^HH	ۛۙI�B���[��[ۈ�Z[�\��
+H�]\���K��
+
+WK�X\
+HO���[��\��H��\��]K]�[H��_H�ۘ�X��H��]T�\�	�_JH���!O��[���
+K���[�	��NB���[��[ۈ�]T�\��[
+H��[Y[��]Y\�T�[X�ܐ[
+	˜�\��K��ܑXX�
+�O�˘�\��\�����J	�]	�\��R[�
+˙]\�]��[
+HH�[
+NJNB���Z[�]Y�ܚY\�
+N�[�\�\���
+N��ܚ\��؛�O���[�
