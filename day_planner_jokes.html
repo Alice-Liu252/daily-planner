@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day Planner & Jokes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #f5f4f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    #app {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 4rem;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 2rem 0 1.5rem;
+    }
+
+    .hero-icon {
+      font-size: 48px;
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      color: #1a1a1a;
+      letter-spacing: -0.5px;
+    }
+
+    .hero p {
+      font-size: 14px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin: 1.5rem 0 1rem;
+      border-bottom: 0.5px solid #ddd;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 8px 18px;
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      color: #888;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      color: #1a1a1a;
+      border-bottom-color: #1a1a1a;
+    }
+
+    .section { display: none; }
+    .section.visible { display: block; }
+
+    /* === SCHEDULE === */
+    .add-task-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"], input[type="time"], select {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      padding: 8px 12px;
+      border: 0.5px solid #ccc;
+      border-radius: 8px;
+      background: #fff;
+      color: #1a1a1a;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus, input[type="time"]:focus, select:focus {
+      border-color: #888;
+    }
+
+    input[type="text"] { flex: 1; min-width: 140px; }
+    input[type="time"] { width: 110px; }
+    select { width: 120px; }
+
+    .add-btn {
+      background: #1a1a1a;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s;
+    }
+
+    .add-btn:hover { opacity: 0.8; }
+
+    .progress-bar-wrap {
+      background: #e5e5e5;
+      border-radius: 20px;
+      height: 6px;
+      margin: 0.5rem 0 0.25rem;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: #1a1a1a;
+      border-radius: 20px;
+      transition: width 0.3s ease;
+    }
+
+    .progress-label {
+      font-size: 12px;
+      color: #888;
+      text-align: right;
+      margin-bottom: 1rem;
+    }
+
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .task-card {
+      background: #fff;
+      border: 0.5px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .task-card.done { opacity: 0.45; }
+    .task-card.done .task-name { text-decoration: line-through; }
+
+    .task-check {
+      width: 20px; height: 20px;
+      border: 1.5px solid #ccc;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      font-size: 11px;
+      color: transparent;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .task-card.done .task-check {
+      background: #1a1a1a;
+      border-color: #1a1a1a;
+      color: #fff;
+    }
+
+    .task-info { flex: 1; min-width: 0; }
+    .task-name { font-size: 14px; font-weight: 500; color: #1a1a1a; }
+    .task-meta { font-size: 12px; color: #888; margin-top: 2px; }
+
+    .task-tag {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .tag-work     { background: #B5D4F4; color: #0C447C; }
+    .tag-health   { background: #9FE1CB; color: #085041; }
+    .tag-personal { background: #F4C0D1; color: #72243E; }
+    .tag-other    { background: #D3D1C7; color: #444441; }
+
+    .del-btn {
+      background: none;
+      border: none;
+      color: #bbb;
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: color 0.15s;
+    }
+
+    .del-btn:hover { color: #c0392b; }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem;
+      color: #aaa;
+      font-size: 14px;
+      border: 0.5px dashed #ddd;
+      border-radius: 12px;
+    }
+
+    /* === JOKES === */
+    .category-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 1rem 0;
+    }
+
+    .cat-pill {
+      font-size: 12px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      border: 0.5px solid #ddd;
+      background: #fff;
+      cursor: pointer;
+      color: #888;
+      font-family: 'DM Sans', sans-serif;
+      transition: all 0.15s;
+    }
+
+    .cat-pill.active {
+      background: #1a1a1a;
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .joke-box {
+      background: #fff;
+      border: 0.5px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 1rem 0;
+    }
+
+    .joke-setup {
+      font-size: 17px;
+      font-weight: 500;
+      color: #1a1a1a;
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .joke-punchline {
+      font-size: 14px;
+      color: #666;
+      font-style: italic;
+      line-height: 1.6;
+      animation: fadeIn 0.4s ease;
+      display: none;
+    }
+
+    .joke-punchline.show { display: block; }
+
+    .joke-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+
+    .joke-btn {
+      border: 0.5px solid #ccc;
+      background: #fff;
+      border-radius: 8px;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      color: #1a1a1a;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+
+    .joke-btn:hover { background: #f5f4f0; }
+
+    .joke-btn.primary {
+      background: #1a1a1a;
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .joke-btn.primary:hover { opacity: 0.85; }
+
+    .rating-row {
+      display: flex;
+      gap: 4px;
+      justify-content: center;
+      margin-top: 0.5rem;
+    }
+
+    .star {
+      font-size: 24px;
+      cursor: pointer;
+      transition: transform 0.1s;
+      color: #ddd;
+    }
+
+    .star:hover, .star.lit { color: #EF9F27; transform: scale(1.2); }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="hero">
+    <span class="hero-icon">🗓️</span>
+    <h1>Day Planner &amp; Jokes</h1>
+    <p>Organize your day. Laugh a little.</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('schedule', this)">📅 Schedule</button>
+    <button class="tab-btn" onclick="switchTab('jokes', this)">😄 Jokes</button>
+  </div>
+
+  <!-- SCHEDULE TAB -->
+  <div class="section visible" id="tab-schedule">
+    <div class="add-task-row">
+      <input type="text" id="task-name" placeholder="Add a task..." onkeydown="if(event.key==='Enter') addTask()" />
+      <input type="time" id="task-time" value="09:00" />
+      <select id="task-cat">
+        <option value="work">Work</option>
+        <option value="health">Health</option>
+        <option value="personal">Personal</option>
+        <option value="other">Other</option>
+      </select>
+      <button class="add-btn" onclick="addTask()">+ Add</button>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-label" id="prog-label">0 of 0 tasks done</div>
+
+    <div class="task-list" id="task-list"></div>
+  </div>
+
+  <!-- JOKES TAB -->
+  <div class="section" id="tab-jokes">
+    <div class="category-row" id="cat-row"></div>
+
+    <div class="joke-box">
+      <div class="joke-setup" id="joke-setup">Pick a category and press "New Joke" to start laughing!</div>
+      <div class="joke-punchline" id="joke-punchline"></div>
+    </div>
+
+    <div class="joke-controls">
+      <button class="joke-btn primary" onclick="newJoke()">New joke</button>
+      <button class="joke-btn" id="reveal-btn" onclick="revealPunchline()" style="display:none">Reveal punchline</button>
+    </div>
+
+    <div class="rating-row" id="stars"></div>
+  </div>
+</div>
+
+<script>
+  const jokes = {
+    "Dad jokes": [
+      { s: "Why don't scientists trust atoms?", p: "Because they make up everything!" },
+      { s: "What do you call cheese that isn't yours?", p: "Nacho cheese!" },
+      { s: "Why did the scarecrow win an award?", p: "Because he was outstanding in his field!" },
+      { s: "How do you organize a space party?", p: "You planet!" },
+      { s: "Why can't your nose be 12 inches long?", p: "Because then it would be a foot!" },
+      { s: "What do you call a fake noodle?", p: "An impasta!" },
+      { s: "Why did the bicycle fall over?", p: "Because it was two-tired!" },
+      { s: "Did you hear about the claustrophobic astronaut?", p: "He just needed a little space." },
+    ],
+    "Tech": [
+      { s: "Why do programmers prefer dark mode?", p: "Because light attracts bugs!" },
+      { s: "How many programmers does it take to change a lightbulb?", p: "None — that's a hardware problem." },
+      { s: "Why did the developer go broke?", p: "Because they used up all their cache!" },
+      { s: "What's a computer's favorite snack?", p: "Microchips!" },
+      { s: "Why was the JavaScript developer sad?", p: "Because they didn't Node how to Express themselves." },
+      { s: "What do you call 8 hobbits?", p: "A hobbyte!" },
+    ],
+    "Puns": [
+      { s: "I'm reading a book about anti-gravity.", p: "It's impossible to put down!" },
+      { s: "I used to hate facial hair...", p: "...but then it grew on me." },
+      { s: "I tried to write a joke about paper...", p: "...but it was tearable." },
+      { s: "Why are elevator jokes so good?", p: "They work on so many levels!" },
+      { s: "I told my doctor I broke my arm in two places.", p: "He told me to stop going to those places." },
+    ],
+    "Work life": [
+      { s: "My boss told me to have a good day...", p: "...so I went home." },
+      { s: "I asked my boss if I could leave early. He said 'Yes, if you make up the time.'", p: "I said, 'Sure — it's 35 past 96!'" },
+      { s: "Why did the PowerPoint presentation cross the road?", p: "To get to the other slide." },
+      { s: "Teamwork is important; it helps you put the blame on someone else.", p: "— anonymous office wisdom" },
+    ],
+  };
+
+  const categories = Object.keys(jokes);
+  let activeCat = categories[0];
+  let currentJoke = null;
+  let tasks = [];
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('visible');
+    btn.classList.add('active');
+  }
+
+  function addTask() {
+    const name = document.getElementById('task-name').value.trim();
+    const time = document.getElementById('task-time').value;
+    const cat  = document.getElementById('task-cat').value;
+    if (!name) return;
+    tasks.push({ id: Date.now(), name, time, cat, done: false });
+    tasks.sort((a, b) => a.time.localeCompare(b.time));
+    document.getElementById('task-name').value = '';
+    renderTasks();
+  }
+
+  function toggleTask(id) {
+    const t = tasks.find(t => t.id === id);
+    if (t) t.done = !t.done;
+    renderTasks();
+  }
+
+  function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    renderTasks();
+  }
+
+  function formatTime(t) {
+    if (!t) return '';
+    const [h, m] = t.split(':');
+    const hr = parseInt(h);
+    return (hr > 12 ? hr - 12 : hr || 12) + ':' + m + ' ' + (hr >= 12 ? 'PM' : 'AM');
+  }
+
+  function renderTasks() {
+    const list  = document.getElementById('task-list');
+    const done  = tasks.filter(t => t.done).length;
+    const total = tasks.length;
+    const pct   = total ? Math.round((done / total) * 100) : 0;
+    document.getElementById('prog-fill').style.width = pct + '%';
+    document.getElementById('prog-label').textContent = done + ' of ' + total + ' tasks done';
+
+    if (!tasks.length) {
+      list.innerHTML = '<div class="empty-state">No tasks yet. Add your first one above!</div>';
+      return;
+    }
+
+    list.innerHTML = tasks.map(t => `
+      <div class="task-card ${t.done ? 'done' : ''}">
+        <div class="task-check" onclick="toggleTask(${t.id})">${t.done ? '✓' : ''}</div>
+        <div class="task-info">
+          <div class="task-name">${escHtml(t.name)}</div>
+          <div class="task-meta">${formatTime(t.time)}</div>
+        </div>
+        <span class="task-tag tag-${t.cat}">${t.cat}</span>
+        <button class="del-btn" onclick="deleteTask(${t.id})">×</button>
+      </div>
+    `).join('');
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function buildCategories() {
+    document.getElementById('cat-row').innerHTML = categories.map(c => `
+      <button class="cat-pill ${c === activeCat ? 'active' : ''}" onclick="selectCat('${c}', this)">${c}</button>
+    `).join('');
+  }
+
+  function selectCat(cat, btn) {
+    activeCat = cat;
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function newJoke() {
+    const pool = jokes[activeCat];
+    currentJoke = pool[Math.floor(Math.random() * pool.length)];
+    document.getElementById('joke-setup').textContent = currentJoke.s;
+    const punch = document.getElementById('joke-punchline');
+    punch.textContent = '';
+    punch.classList.remove('show');
+    document.getElementById('reveal-btn').style.display = 'inline-block';
+    document.getElementById('stars').innerHTML = buildStars();
+  }
+
+  function revealPunchline() {
+    if (!currentJoke) return;
+    const punch = document.getElementById('joke-punchline');
+    punch.textContent = currentJoke.p;
+    punch.classList.add('show');
+    document.getElementById('reveal-btn').style.display = 'none';
+  }
+
+  function buildStars() {
+    return [1,2,3,4,5].map(i =>
+      `<span class="star" data-val="${i}" onclick="rateStar(${i})">★</span>`
+    ).join('');
+  }
+
+  function rateStar(val) {
+    document.querySelectorAll('.star').forEach(s => {
+      s.classList.toggle('lit', parseInt(s.dataset.val) <= val);
+    });
+  }
+
+  buildCategories();
+  renderTasks();
+</script>
+</body>
+</html>
